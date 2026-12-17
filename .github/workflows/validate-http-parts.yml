@@ -27,6 +27,16 @@ jobs:
         run: node --test --test-name-pattern='HttpPartsBase|http disk parts' test/block.test.ts
       - name: Complete block and OPFS suites
         run: pnpm test:block
+      - name: Split disks reach real guests in all worker modes
+        env:
+          UNKERNEL_TEST_CONCURRENCY: '1'
+        run: |
+          mkdir -p /tmp/published-kernel
+          npm pack unkernel --ignore-scripts --pack-destination /tmp/published-kernel --json > /tmp/packed-kernel.json
+          archive=$(node -p "JSON.parse(require('node:fs').readFileSync('/tmp/packed-kernel.json', 'utf8'))[0].filename")
+          tar -xzf "/tmp/published-kernel/$archive" -C /tmp/published-kernel package/dist/unkernel.wasm
+          export UNKERNEL_TEST_KERNEL=/tmp/published-kernel/package/dist/unkernel.wasm
+          node --test --test-name-pattern='multipart HTTP disk specs' test/api.test.ts
       - name: Compare unchanged upstream if the broad suite fails
         if: failure()
         run: |
